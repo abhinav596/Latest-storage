@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>TeleVault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #16161f;
+    --border: #1e1e2e;
+    --accent: #5b8dee;
+    --accent2: #7c5bf0;
+    --teal: #2ec4b6;
+    --text: #e8e8f0;
+    --muted: #6b6b88;
+    --danger: #f05b5b;
+    --success: #5bf07a;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(91,141,238,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91,141,238,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+
+  .glow { position: fixed; border-radius: 50%; filter: blur(100px); pointer-events: none; z-index: 0; }
+  .glow-1 { width: 400px; height: 400px; background: rgba(91,141,238,0.07); top: -150px; left: -100px; }
+  .glow-2 { width: 300px; height: 300px; background: rgba(124,91,240,0.06); bottom: -50px; right: -50px; }
+
+  .app {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column;
+    height: 100%;
+    padding-top: var(--safe-top);
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,10,15,0.9);
+    backdrop-filter: blur(12px);
+    flex-shrink: 0;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px; font-weight: 800;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .logo-icon {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .logo span { color: var(--accent); }
+
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--muted); transition: all 0.3s;
+  }
+  .status-dot.connected { background: var(--success); box-shadow: 0 0 8px var(--success); }
+
+  /* ── SCREENS ── */
+  .screen { display: none; flex: 1; overflow: hidden; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ── AUTH ── */
+  #screen-auth {
+    overflow-y: auto;
+    align-items: center;
+    padding: 24px 20px calc(24px + var(--safe-bottom));
+  }
+
+  .auth-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px 24px;
+    width: 100%; max-width: 420px;
+    position: relative; overflow: hidden;
+  }
+  .auth-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  .auth-title { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+  .auth-subtitle { color: var(--muted); font-size: 12px; margin-bottom: 28px; line-height: 1.6; }
+
+  .step-indicator { display: flex; gap: 6px; margin-bottom: 24px; }
+  .step-dot { height: 3px; flex: 1; border-radius: 2px; background: var(--border); transition: background 0.3s; }
+  .step-dot.done { background: var(--accent); }
+  .step-dot.active { background: var(--accent2); }
+
+  .step { display: none; }
+  .step.active { display: block; }
+
+  label {
+    display: block; font-size: 10px; color: var(--muted);
+    letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px;
+  }
+
+  input[type="text"], input[type="tel"], input[type="password"] {
+    width: 100%;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px;
+    color: var(--text); font-family: 'JetBrains Mono', monospace;
+    font-size: 16px; outline: none; margin-bottom: 16px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+  }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91,141,238,0.12); }
+
+  .btn {
+    width: 100%; padding: 15px;
+    border: none; border-radius: 10px;
+    font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; box-shadow: 0 4px 20px rgba(91,141,238,0.3);
+  }
+  .btn-primary:active { opacity: 0.85; transform: scale(0.99); }
+  .btn-ghost {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--muted); font-size: 13px; margin-top: 8px;
+  }
+  .btn-ghost:active { background: var(--surface2); }
+  .btn:disabled { opacity: 0.5; }
+
+  .info-box {
+    background: rgba(91,141,238,0.08);
+    border: 1px solid rgba(91,141,238,0.2);
+    border-radius: 10px; padding: 12px 14px;
+    font-size: 12px; color: var(--muted); line-height: 1.7; margin-bottom: 16px;
+  }
+  .info-box a { color: var(--accent); }
+
+  .error-msg {
+    background: rgba(240,91,91,0.1); border: 1px solid rgba(240,91,91,0.2);
+    border-radius: 8px; padding: 10px 12px; font-size: 12px; color: var(--danger);
+    margin-bottom: 14px; display: none;
+  }
+  .error-msg.visible { display: block; }
+
+  /* ── VAULT ── */
+  #screen-vault { flex-direction: column; }
+
+  /* Bottom nav (mobile) */
+  .bottom-nav {
+    display: flex; border-top: 1px solid var(--border);
+    background: rgba(10,10,15,0.95); backdrop-filter: blur(12px);
+    padding-bottom: var(--safe-bottom); flex-shrink: 0;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    gap: 3px; padding: 10px 4px;
+    cursor: pointer; color: var(--muted); font-size: 10px;
+    letter-spacing: 0.5px; transition: color 0.15s;
+    border: none; background: none;
+  }
+  .nav-item .nav-icon { font-size: 20px; transition: transform 0.15s; }
+  .nav-item.active { color: var(--accent); }
+  .nav-item.active .nav-icon { transform: scale(1.15); }
+  .nav-item:active .nav-icon { transform: scale(0.9); }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+
+  .search-box {
+    flex: 1; display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 0 12px;
+  }
+  .search-box input {
+    flex: 1; background: none; border: none; color: var(--text);
+    font-family: 'JetBrains Mono', monospace; font-size: 14px;
+    padding: 11px 0; outline: none; margin: 0;
+    -webkit-appearance: none;
+  }
+  .search-icon { color: var(--muted); font-size: 14px; }
+
+  .upload-fab {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; cursor: pointer; color: #fff; font-size: 22px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 16px rgba(91,141,238,0.35);
+    flex-shrink: 0; transition: all 0.15s;
+  }
+  .upload-fab:active { transform: scale(0.93); opacity: 0.9; }
+
+  /* Files */
+  .files-area {
+    flex: 1; overflow-y: auto; padding: 16px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .files-area::-webkit-scrollbar { display: none; }
+
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .section-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; }
+  .section-meta { font-size: 11px; color: var(--muted); }
+
+  /* Drop zone — shown only when empty */
+  .drop-zone {
+    border: 2px dashed var(--border); border-radius: 14px;
+    padding: 40px 20px; text-align: center; color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .drop-zone-icon { font-size: 36px; margin-bottom: 10px; }
+  .drop-zone-text { font-size: 14px; margin-bottom: 4px; }
+  .drop-zone-sub { font-size: 11px; opacity: 0.6; }
+
+  /* File cards — 2 column grid on mobile */
+  .files-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  @media (min-width: 480px) {
+    .files-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  .file-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 12px;
+    cursor: pointer; transition: border-color 0.15s;
+    animation: fadeIn 0.25s ease; position: relative; overflow: hidden;
+  }
+  .file-card:active { background: var(--surface2); }
+
+  .file-icon {
+    width: 44px; height: 44px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; margin-bottom: 10px;
+  }
+  .file-name {
+    font-size: 12px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
+  .file-meta { font-size: 10px; color: var(--muted); }
+
+  .file-card-actions {
+    display: flex; gap: 4px; margin-top: 10px;
+  }
+  .file-card-btn {
+    flex: 1; padding: 7px 4px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--surface2);
+    color: var(--muted); font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .file-card-btn:active { background: var(--border); }
+  .file-card-btn.danger:active { color: var(--danger); border-color: var(--danger); }
+
+  /* List view */
+  .files-list { display: flex; flex-direction: column; gap: 6px; }
+  .file-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; animation: fadeIn 0.25s ease;
+  }
+  .file-row .file-icon { width: 38px; height: 38px; font-size: 18px; margin: 0; flex-shrink: 0; }
+  .file-row .file-info { flex: 1; overflow: hidden; }
+  .file-row .file-name { margin: 0; font-size: 13px; }
+  .file-row .file-size { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .file-row-actions { display: flex; gap: 6px; }
+  .file-row-btn {
+    width: 34px; height: 34px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface2);
+    color: var(--muted); font-size: 14px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .file-row-btn:active { background: var(--border); }
+
+  /* Empty */
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 60px 20px; color: var(--muted); text-align: center;
+  }
+  .empty-icon { font-size: 48px; opacity: 0.4; margin-bottom: 16px; }
+  .empty-title { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .empty-sub { font-size: 12px; line-height: 1.6; }
+
+  /* User panel (slide-up sheet) */
+  .user-sheet {
+    position: fixed; inset: 0; z-index: 200;
+    display: none;
+  }
+  .user-sheet.open { display: flex; flex-direction: column; justify-content: flex-end; }
+  .sheet-backdrop {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.6); backdrop-filter: blur(6px);
+  }
+  .sheet-card {
+    position: relative; z-index: 1;
+    background: var(--surface); border-top-left-radius: 24px; border-top-right-radius: 24px;
+    border-top: 1px solid var(--border);
+    padding: 20px 24px calc(24px + var(--safe-bottom));
+    animation: slideUp 0.3s ease;
+  }
+  .sheet-handle {
+    width: 36px; height: 4px; background: var(--border);
+    border-radius: 2px; margin: 0 auto 20px;
+  }
+  .sheet-user { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+  .sheet-avatar {
+    width: 52px; height: 52px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 20px; color: #fff;
+  }
+  .sheet-name { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; }
+  .sheet-handle-text { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .sheet-stats { display: flex; gap: 12px; margin-bottom: 24px; }
+  .stat-box {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 12px; text-align: center;
+  }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--accent); }
+  .stat-label { font-size: 10px; color: var(--muted); margin-top: 2px; letter-spacing: 0.5px; }
+  .btn-logout {
+    width: 100%; padding: 14px; border-radius: 12px; border: 1px solid rgba(240,91,91,0.3);
+    background: rgba(240,91,91,0.08); color: var(--danger);
+    font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+
+  /* Upload queue */
+  .upload-queue {
+    position: fixed; bottom: calc(70px + var(--safe-bottom)); right: 16px; left: 16px;
+    display: flex; flex-direction: column; gap: 8px; z-index: 150;
+  }
+  .upload-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 14px; animation: slideUp 0.25s ease;
+  }
+  .upload-item-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .upload-item-name { flex: 1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .upload-item-pct { font-size: 11px; color: var(--muted); }
+  .progress-bar { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--teal)); transition: width 0.3s; }
+  .progress-fill.done { background: var(--success); }
+  .progress-fill.error { background: var(--danger); }
+
+  /* Toast */
+  .toast-container { position: fixed; top: calc(70px + var(--safe-top)); left: 16px; right: 16px; z-index: 300; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 16px; font-size: 13px;
+    display: flex; align-items: center; gap: 10px;
+    animation: slideDown 0.3s ease; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .toast.success { border-color: rgba(91,240,122,0.3); }
+  .toast.error { border-color: rgba(240,91,91,0.3); }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px); z-index: 400;
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border-top-left-radius: 20px; border-top-right-radius: 20px;
+    border-top: 1px solid var(--border);
+    padding: 24px 24px calc(24px + var(--safe-bottom));
+    width: 100%; animation: slideUp 0.25s ease;
+  }
+  .modal-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+  .modal-body { color: var(--muted); font-size: 13px; line-height: 1.6; margin-bottom: 20px; }
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-actions .btn { flex: 1; width: auto; }
+  .btn-danger { background: var(--danger); color: #fff; }
+
+  /* Spinner */
+  .spinner {
+    width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.25);
+    border-top-color: #fff; border-radius: 50%;
+    animation: spin 0.6s linear infinite; flex-shrink: 0;
+  }
+
+  #file-input { display: none; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+  @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="glow glow-1"></div>
+<div class="glow glow-2"></div>
+
+<div class="app">
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">✈</div>
+      Tele<span>Vault</span>
+    </div>
+    <div class="header-right">
+      <div class="status-dot" id="status-dot"></div>
+    </div>
+  </header>
+
+  <!-- ── AUTH SCREEN ── -->
+  <div class="screen active" id="screen-auth">
+    <div class="auth-card">
+      <div class="step-indicator">
+        <div class="step-dot active" id="dot-1"></div>
+        <div class="step-dot" id="dot-2"></div>
+        <div class="step-dot" id="dot-3"></div>
+      </div>
+
+      <h1 class="auth-title">Connect Telegram</h1>
+      <p class="auth-subtitle">Sign in with your real Telegram account. Files go to your Saved Messages — no bots.</p>
+
+      <!-- Step 1 -->
+      <div class="step active" id="step-1">
+        <div class="info-box">
+          Get a free API key at <a href="https://my.telegram.org/apps" target="_blank">my.telegram.org/apps</a> → create an app → copy <strong>api_id</strong> and <strong>api_hash</strong>.
+        </div>
+        <label>API ID</label>
+        <input type="text" id="api-id" placeholder="12345678" inputmode="numeric">
+        <label>API Hash</label>
+        <input type="text" id="api-hash" placeholder="0123456789abcdef...">
+        <div class="error-msg" id="err-1"></div>
+        <button class="btn btn-primary" onclick="startAuth()">Continue →</button>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step" id="step-2">
+        <label>Phone Number</label>
+        <input type="tel" id="phone-number" placeholder="+1 234 567 8900">
+        <div class="info-box">Enter your Telegram phone number with country code. A code will arrive in the Telegram app.</div>
+        <div class="error-msg" id="err-2"></div>
+        <button class="btn btn-primary" id="send-code-btn" onclick="sendCode()">Send Code →</button>
+        <button class="btn btn-ghost" onclick="goStep(1)">← Back</button>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step" id="step-3">
+        <label>Verification Code</label>
+        <input type="text" id="tg-code" placeholder="12345" maxlength="6" inputmode="numeric">
+        <label id="pw-label" style="display:none">2FA Password</label>
+        <input type="password" id="tg-password" placeholder="Your 2FA password" style="display:none">
+        <div class="info-box">Check the Telegram app on your phone for the code.</div>
+        <div class="error-msg" id="err-3"></div>
+        <button class="btn btn-primary" id="verify-btn" onclick="verifyCode()">Sign In →</button>
+        <button class="btn btn-ghost" onclick="goStep(2)">← Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── VAULT SCREEN ── -->
+  <div class="screen" id="screen-vault">
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Search files..." oninput="renderFiles()">
+      </div>
+      <button class="upload-fab" onclick="document.getElementById('file-input').click()" title="Upload">+</button>
+    </div>
+
+    <!-- Files -->
+    <div class="files-area" id="drop-area">
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <div class="drop-zone-icon">☁</div>
+        <div class="drop-zone-text">Tap to upload a file</div>
+        <div class="drop-zone-sub">Stored in your Telegram Saved Messages</div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title" id="section-title">All Files</div>
+        <div class="section-meta" id="section-meta">0 files</div>
+      </div>
+
+      <div id="files-container" class="files-grid"></div>
+    </div>
+
+    <!-- Bottom nav -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" id="nav-all" onclick="filterFiles('all', this)">
+        <span class="nav-icon">🗂</span>ALL
+      </button>
+      <button class="nav-item" id="nav-image" onclick="filterFiles('image', this)">
+        <span class="nav-icon">🖼</span>IMAGES
+      </button>
+      <button class="nav-item" id="nav-video" onclick="filterFiles('video', this)">
+        <span class="nav-icon">🎬</span>VIDEOS
+      </button>
+      <button class="nav-item" id="nav-document" onclick="filterFiles('document', this)">
+        <span class="nav-icon">📄</span>DOCS
+      </button>
+      <button class="nav-item" id="nav-me" onclick="openUserSheet()">
+        <span class="nav-icon" id="nav-me-icon">👤</span>ME
+      </button>
+    </nav>
+  </div>
+</div>
+
+<!-- User sheet -->
+<div class="user-sheet" id="user-sheet">
+  <div class="sheet-backdrop" onclick="closeUserSheet()"></div>
+  <div class="sheet-card">
+    <div class="sheet-handle"></div>
+    <div class="sheet-user">
+      <div class="sheet-avatar" id="sheet-avatar">?</div>
+      <div>
+        <div class="sheet-name" id="sheet-name">Loading</div>
+        <div class="sheet-handle-text" id="sheet-handle">@username</div>
+      </div>
+    </div>
+    <div class="sheet-stats">
+      <div class="stat-box">
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-label">FILES</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value" id="stat-size">0 MB</div>
+        <div class="stat-label">STORED</div>
+      </div>
+    </div>
+    <button class="btn-logout" onclick="logout()">⏻ Disconnect Account</button>
+  </div>
+</div>
+
+<!-- Upload queue -->
+<div class="upload-queue" id="upload-queue"></div>
+
+<!-- Toasts -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Confirm modal -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Confirm</div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger" id="modal-confirm-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="file-input" multiple onchange="handleFileSelect(this.files)">
+
+<script>
+// Auto-detect backend: same origin when deployed, localhost when local
+const BACKEND = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+  ? 'http://localhost:3000'
+  : window.location.origin;
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+const state = {
+  apiId: null, apiHash: null,
+  phoneNumber: null, phoneCodeHash: null,
+  session: null, user: null,
+  files: [], filter: 'all',
+};
+
+// ── AUTH ──────────────────────────────────────────────────────────────────────
+function goStep(n) {
+  document.querySelectorAll('.step').forEach((s, i) => s.classList.toggle('active', i === n - 1));
+  document.querySelectorAll('.step-dot').forEach((d, i) => {
+    d.classList.remove('active', 'done');
+    if (i < n - 1) d.classList.add('done');
+    if (i === n - 1) d.classList.add('active');
+  });
+}
+
+async function startAuth() {
+  const apiId = document.getElementById('api-id').value.trim();
+  const apiHash = document.getElementById('api-hash').value.trim();
+  const err = document.getElementById('err-1');
+  if (!apiId || !apiHash) return showError(err, 'Enter your API ID and API Hash.');
+  if (!/^\d+$/.test(apiId)) return showError(err, 'API ID must be a number.');
+  state.apiId = parseInt(apiId); state.apiHash = apiHash;
+  err.classList.remove('visible');
+  goStep(2);
+}
+
+async function sendCode() {
+  const phone = document.getElementById('phone-number').value.trim();
+  const err = document.getElementById('err-2');
+  const btn = document.getElementById('send-code-btn');
+  if (!phone) return showError(err, 'Enter your phone number with country code.');
+  setBtnLoading(btn, true);
+  try {
+    const res = await api('/auth/send-code', { apiId: state.apiId, apiHash: state.apiHash, phone });
+    state.phoneNumber = phone;
+    state.phoneCodeHash = res.phoneCodeHash;
+    err.classList.remove('visible');
+    goStep(3);
+  } catch (e) {
+    showError(err, e.message || 'Failed. Check your API credentials.');
+  } finally { setBtnLoading(btn, false); }
+}
+
+async function verifyCode() {
+  const code = document.getElementById('tg-code').value.trim();
+  const password = document.getElementById('tg-password').value;
+  const err = document.getElementById('err-3');
+  const btn = document.getElementById('verify-btn');
+  if (!code) return showError(err, 'Enter the verification code.');
+  setBtnLoading(btn, true);
+  try {
+    const res = await api('/auth/verify', {
+      apiId: state.apiId, apiHash: state.apiHash,
+      phone: state.phoneNumber, phoneCodeHash: state.phoneCodeHash,
+      code, password: password || undefined,
+    });
+    state.session = res.session; state.user = res.user;
+    localStorage.setItem('televault', JSON.stringify({ session: res.session, apiId: state.apiId, apiHash: state.apiHash, user: res.user }));
+    err.classList.remove('visible');
+    enterVault();
+  } catch (e) {
+    if (e.message?.toLowerCase().includes('password') || e.message?.includes('2FA')) {
+      document.getElementById('tg-password').style.display = 'block';
+      document.getElementById('pw-label').style.display = 'block';
+    }
+    showError(err, e.message || 'Invalid code. Try again.');
+  } finally { setBtnLoading(btn, false); }
+}
+
+// ── VAULT ─────────────────────────────────────────────────────────────────────
+async function enterVault() {
+  document.getElementById('screen-auth').classList.remove('active');
+  document.getElementById('screen-vault').classList.add('active');
+  document.getElementById('status-dot').classList.add('connected');
+  updateUserUI();
+  await loadFiles();
+}
+
+function updateUserUI() {
+  const u = state.user;
+  const name = [u.firstName, u.lastName].filter(Boolean).join(' ') || 'Telegram User';
+  const initial = name[0].toUpperCase();
+  document.getElementById('sheet-avatar').textContent = initial;
+  document.getElementById('sheet-name').textContent = name;
+  document.getElementById('sheet-handle').textContent = u.username ? `@${u.username}` : (u.phone ? `+${u.phone}` : '');
+  document.getElementById('nav-me-icon').textContent = initial;
+}
+
+async function loadFiles() {
+  try {
+    showToast('Syncing Saved Messages…', 'info');
+    const res = await api('/files/list', { session: state.session, apiId: state.apiId, apiHash: state.apiHash });
+    state.files = res.files || [];
+    renderFiles();
+    updateStats();
+    showToast(`${state.files.length} files loaded`, 'success');
+  } catch (e) {
+    showToast('Sync failed: ' + e.message, 'error');
+  }
+}
+
+function renderFiles() {
+  let files = state.files;
+  if (state.filter !== 'all') files = files.filter(f => f.category === state.filter);
+  const q = document.getElementById('search-input').value.toLowerCase();
+  if (q) files = files.filter(f => f.name.toLowerCase().includes(q));
+
+  const container = document.getElementById('files-container');
+  container.className = 'files-grid';
+  document.getElementById('section-meta').textContent = `${files.length} file${files.length !== 1 ? 's' : ''}`;
+
+  const titles = { all: 'All Files', image: 'Images', video: 'Videos', document: 'Documents', audio: 'Audio', archive: 'Archives' };
+  document.getElementById('section-title').textContent = titles[state.filter] || 'Files';
+
+  const dropZone = document.getElementById('drop-zone');
+  dropZone.style.display = state.files.length === 0 ? 'block' : 'none';
+
+  if (files.length === 0) {
+    container.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-icon">${state.filter === 'all' ? '📭' : '🔍'}</div>
+      <div class="empty-title">${state.filter === 'all' ? 'No files yet' : 'No files here'}</div>
+      <div class="empty-sub">${state.filter === 'all' ? 'Tap + to upload your first file.' : 'Upload some files to see them here.'}</div>
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = files.map(f => `
+    <div class="file-card" data-id="${f.id}">
+      <div class="file-icon" style="background:${catColor(f.category)}18">${catIcon(f.category, f.name)}</div>
+      <div class="file-name" title="${esc(f.name)}">${esc(f.name)}</div>
+      <div class="file-meta">${fmtSize(f.size)}</div>
+      <div class="file-meta">${fmtDate(f.date)}</div>
+      <div class="file-card-actions">
+        <button class="file-card-btn" onclick="downloadFile(event,'${f.id}')">⬇</button>
+        <button class="file-card-btn danger" onclick="deleteFile(event,'${f.id}')">🗑</button>
+      </div>
+    </div>`).join('');
+}
+
+function updateStats() {
+  document.getElementById('stat-total').textContent = state.files.length;
+  const totalBytes = state.files.reduce((s, f) => s + (f.size || 0), 0);
+  document.getElementById('stat-size').textContent = fmtSize(totalBytes);
+}
+
+// ── FILE OPS ──────────────────────────────────────────────────────────────────
+async function handleFileSelect(fileList) {
+  for (const file of Array.from(fileList)) await uploadFile(file);
+  document.getElementById('file-input').value = '';
+}
+
+async function uploadFile(file) {
+  const uid = `u${Date.now()}`;
+  const queue = document.getElementById('upload-queue');
+  const item = document.createElement('div');
+  item.className = 'upload-item'; item.id = uid;
+  item.innerHTML = `
+    <div class="upload-item-header">
+      <span>${catIcon(getCategory(file.name, file.type), file.name)}</span>
+      <div class="upload-item-name">${esc(file.name)}</div>
+      <div class="upload-item-pct">0%</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="pb-${uid}" style="width:0%"></div></div>`;
+  queue.appendChild(item);
+
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('session', state.session);
+    fd.append('apiId', state.apiId);
+    fd.append('apiHash', state.apiHash);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${BACKEND}/files/upload`);
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable) {
+        const pct = Math.round(e.loaded / e.total * 100);
+        document.getElementById(`pb-${uid}`).style.width = pct + '%';
+        item.querySelector('.upload-item-pct').textContent = pct + '%';
+      }
+    };
+    await new Promise((resolve, reject) => {
+      xhr.onload = () => xhr.status === 200 ? resolve(JSON.parse(xhr.responseText)) : reject(new Error(xhr.responseText));
+      xhr.onerror = () => reject(new Error('Network error'));
+      xhr.send(fd);
+    }).then(result => {
+      state.files.unshift(result.file);
+      renderFiles(); updateStats();
+      document.getElementById(`pb-${uid}`).classList.add('done');
+      item.querySelector('.upload-item-pct').textContent = '✓';
+      showToast(`${file.name} uploaded`, 'success');
+      setTimeout(() => item.remove(), 3000);
+    });
+  } catch (e) {
+    document.getElementById(`pb-${uid}`)?.classList.add('error');
+    item.querySelector('.upload-item-pct').textContent = '✗';
+    showToast('Upload failed: ' + e.message, 'error');
+    setTimeout(() => item.remove(), 4000);
+  }
+}
+
+async function downloadFile(e, fileId) {
+  e.stopPropagation();
+  const f = state.files.find(f => f.id === fileId);
+  if (!f) return;
+  showToast('Downloading…', 'info');
+  const url = `${BACKEND}/files/download?session=${encodeURIComponent(state.session)}&apiId=${state.apiId}&apiHash=${encodeURIComponent(state.apiHash)}&messageId=${f.messageId}&filename=${encodeURIComponent(f.name)}`;
+  const a = document.createElement('a'); a.href = url; a.download = f.name; a.click();
+}
+
+function deleteFile(e, fileId) {
+  e.stopPropagation();
+  const f = state.files.find(f => f.id === fileId);
+  if (!f) return;
+  showModal('Delete File', `Delete <strong>${esc(f.name)}</strong>? This permanently removes it from Telegram.`, async () => {
+    try {
+      await api('/files/delete', { session: state.session, apiId: state.apiId, apiHash: state.apiHash, messageId: f.messageId });
+      state.files = state.files.filter(f => f.id !== fileId);
+      renderFiles(); updateStats();
+      showToast('Deleted', 'success');
+    } catch (e) { showToast('Delete failed: ' + e.message, 'error'); }
+  });
+}
+
+function filterFiles(cat, el) {
+  state.filter = cat;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  renderFiles();
+}
+
+function openUserSheet() { document.getElementById('user-sheet').classList.add('open'); }
+function closeUserSheet() { document.getElementById('user-sheet').classList.remove('open'); }
+
+function logout() {
+  closeUserSheet();
+  showModal('Disconnect', 'Remove your Telegram session from this device? Your files stay safe in Telegram.', () => {
+    localStorage.removeItem('televault');
+    Object.assign(state, { session: null, user: null, files: [] });
+    document.getElementById('screen-vault').classList.remove('active');
+    document.getElementById('screen-auth').classList.add('active');
+    document.getElementById('status-dot').classList.remove('connected');
+    goStep(1);
+  });
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+async function api(path, body) {
+  const res = await fetch(`${BACKEND}${path}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+function showError(el, msg) { el.textContent = msg; el.classList.add('visible'); }
+
+function setBtnLoading(btn, on) {
+  if (on) { btn._h = btn.innerHTML; btn.innerHTML = '<div class="spinner"></div> Loading…'; btn.disabled = true; }
+  else { btn.innerHTML = btn._h; btn.disabled = false; }
+}
+
+let _modalCb = null;
+function showModal(title, body, cb) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = body;
+  document.getElementById('confirm-modal').classList.add('open');
+  document.getElementById('modal-confirm-btn').onclick = () => { closeModal(); cb && cb(); };
+}
+function closeModal() { document.getElementById('confirm-modal').classList.remove('open'); }
+
+function showToast(msg, type = 'info') {
+  const icons = { success: '✓', error: '✗', info: 'ℹ' };
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${icons[type]}</span>${esc(msg)}`;
+  document.getElementById('toast-container').appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+function getCategory(name = '', mime = '') {
+  const ext = name.split('.').pop().toLowerCase();
+  if (['jpg','jpeg','png','gif','webp','svg','bmp','heic'].includes(ext) || mime.startsWith('image/')) return 'image';
+  if (['mp4','mov','avi','mkv','webm','m4v'].includes(ext) || mime.startsWith('video/')) return 'video';
+  if (['mp3','wav','flac','aac','ogg','m4a'].includes(ext) || mime.startsWith('audio/')) return 'audio';
+  if (['zip','rar','7z','tar','gz','bz2'].includes(ext)) return 'archive';
+  return 'document';
+}
+function catIcon(cat, name = '') {
+  const ext = name.split('.').pop().toLowerCase();
+  if (cat === 'image') return '🖼';
+  if (cat === 'video') return '🎬';
+  if (cat === 'audio') return '🎵';
+  if (cat === 'archive') return '📦';
+  if (ext === 'pdf') return '📕';
+  if (['doc','docx'].includes(ext)) return '📝';
+  if (['xls','xlsx'].includes(ext)) return '📊';
+  return '📄';
+}
+function catColor(cat) {
+  return { image: '#2ec4b6', video: '#f05b5b', audio: '#f0c05b', archive: '#c05bf0', document: '#5b8dee' }[cat] || '#5b8dee';
+}
+function fmtSize(b) {
+  if (!b) return '—';
+  const k = 1024, s = ['B','KB','MB','GB'];
+  const i = Math.floor(Math.log(b) / Math.log(k));
+  return parseFloat((b / Math.pow(k, i)).toFixed(1)) + ' ' + s[i];
+}
+function fmtDate(ts) {
+  if (!ts) return '';
+  return new Date(ts * 1000).toLocaleDateString('en', { month: 'short', day: 'numeric' });
+}
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Drag & drop
+const dropArea = document.getElementById('drop-area');
+dropArea.addEventListener('dragover', e => { e.preventDefault(); document.getElementById('drop-zone').style.borderColor = 'var(--accent)'; });
+dropArea.addEventListener('dragleave', () => { document.getElementById('drop-zone').style.borderColor = ''; });
+dropArea.addEventListener('drop', e => {
+  e.preventDefault();
+  document.getElementById('drop-zone').style.borderColor = '';
+  if (state.session) handleFileSelect(e.dataTransfer.files);
+});
+
+// Restore session
+(async () => {
+  const saved = localStorage.getItem('televault');
+  if (saved) {
+    try {
+      const { session, apiId, apiHash, user } = JSON.parse(saved);
+      Object.assign(state, { session, apiId, apiHash, user });
+      await enterVault();
+    } catch { localStorage.removeItem('televault'); }
+  }
+})();
+</script>
+</body>
+</html>
